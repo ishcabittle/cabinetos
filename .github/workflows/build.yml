@@ -551,16 +551,26 @@ jobs:
           else
             echo "::warning::canary push failed — GITHUB_TOKEN cannot upload to this package; check the package's Actions access / repo link"
           fi
-          attempt=1
-          until (
+          # THIS FORK, 2026-12-10, second bug: the loop below must track
+          # failures explicitly. Run 48652648204 showed why: the last tag is
+          # `latest`, which the loop skips with `continue` — and that
+          # `continue` returns 0, so the whole push exited 0 after four 403s
+          # and the retry never saw a failure. (set -e is also suppressed
+          # inside an until/while condition, so the loop does not abort on
+          # the first failure either.) push_all_tags returns a real status.
+          push_all_tags() {
+            local rc=0 tag
             for tag in ${ALIAS_TAGS}; do
               # The channel's tag moves in the last step, once this is signed.
               if [[ "${tag}" == "${DEFAULT_TAG}" ]]; then continue; fi
               podman push --digestfile=/tmp/digestfile \
                 "${IMAGE_NAME}:${tag}" \
-                "${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}"
+                "${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}" || rc=1
             done
-          ); do
+            return "${rc}"
+          }
+          attempt=1
+          until push_all_tags; do
             if (( attempt >= 3 )); then
               echo "::error::push failed three times; last error above"
               exit 1
