@@ -418,6 +418,11 @@ jobs:
           printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' \
             "$(printf '%s:%s' "${{ github.actor }}" "${GITHUB_TOKEN}" | base64 -w0)" \
             > "${RUNNER_TEMP}/ghcr-auth.json"
+          # Exported here AND for the steps after: GITHUB_ENV only reaches
+          # LATER steps, and next-version.sh runs in THIS one (the first
+          # attempt at this fix set only GITHUB_ENV and skopeo stayed
+          # anonymous, run 48603648470).
+          export REGISTRY_AUTH_FILE="${RUNNER_TEMP}/ghcr-auth.json"
           echo "REGISTRY_AUTH_FILE=${RUNNER_TEMP}/ghcr-auth.json" >> "${GITHUB_ENV}"
           IMAGE_NAME=$(just image_name)
           DEFAULT_TAG=$(just generate-default-tag)
