@@ -6,6 +6,13 @@
 35 systems, from the Atari 2600 to the Switch, played from your own
 <a href="https://github.com/rommapp/romm">RomM</a> server, up to four players at once.</p>
 
+> **This is an NVIDIA fork** of [MMagTech/cabinetos](https://github.com/MMagTech/cabinetos).
+> It builds on `ghcr.io/ublue-os/bazzite-nvidia` instead of plain `bazzite`, for
+> machines with NVIDIA graphics (tested target: Intel i7-8700 + RTX 3050 6GB on
+> a Samsung Frame TV). Images publish to `ghcr.io/ishcabittle/cabinetos` and
+> update with this fork's own signing key. Everything else is upstream
+> CabinetOS; see `Containerfile` for the base pin.
+
 <p align="center">
 <a href="https://cabinetos.mmagtech.com/"><b>See it in action</b></a> ·
 <a href="https://cabinetos.mmagtech.com/wiki/">Wiki</a> ·

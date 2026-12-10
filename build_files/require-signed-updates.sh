@@ -9,12 +9,12 @@
 # WHAT CHECKS: this. The image carries the public half
 # (/etc/pki/containers/cabinetos.pub, from system_files/), the place
 # signatures are kept (registries.d/cabinetos.yaml), and a rule in
-# /etc/containers/policy.json that an image from ghcr.io/mmagtech/cabinetos
+# /etc/containers/policy.json that an image from ghcr.io/ishcabittle/cabinetos
 # must carry a signature made with that key. Bazzite's own rule for
 # ghcr.io/ublue-os is the same shape, and is left as it is.
 #
 # THE RULE ONLY BITES ON A CONSOLE SET TO CHECK: a new one, which
-# cabinetos-update-source.service points at ghcr.io/mmagtech/cabinetos:latest
+# cabinetos-update-source.service points at ghcr.io/ishcabittle/cabinetos:latest
 # with --enforce-container-sigpolicy at its first start, however it was
 # installed (enabled below), or one switched once by hand. A console still on
 # "ostree-unverified-registry" keeps updating unchecked. MMagTech is the only
@@ -22,15 +22,15 @@
 # migration here, and that unit leaves every console that updated into it as
 # it is.
 #
-# The key itself is MMagTech's: the secret half is in GitHub and his password
-# manager, never in this repository (.gitignore lists cosign.key).
+# The key is this fork's (ishcabittle): the secret half lives in the SIGNING_SECRET
+# repository secret and Ed's password manager, never here (.gitignore lists cosign.key).
 
 set -euo pipefail
 source /ctx/lib.sh
 
 readonly PUB=/etc/pki/containers/cabinetos.pub
 readonly POLICY=/etc/containers/policy.json
-readonly REPO=ghcr.io/mmagtech/cabinetos
+readonly REPO=ghcr.io/ishcabittle/cabinetos
 
 group_start "Updates must be signed by CabinetOS (#135)"
 

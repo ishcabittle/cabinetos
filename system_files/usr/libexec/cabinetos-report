@@ -100,6 +100,7 @@ CONTROLLER_NAME = re.compile(r"RVL-CNT|RVL-WBC|Controller|Gamepad|Joy-Con|8BitDo
                              r"DualShock|Wireless Controller|Pro Controller|Remote|Arcade Stick")
 # Names that are the project's and public, never a person's.
 PUBLIC = ["ghcr.io/mmagtech/cabinetos", "github.com/MMagTech/cabinetos", "MMagTech/cabinetos",
+          "ghcr.io/ishcabittle/cabinetos", "github.com/ishcabittle/cabinetos", "ishcabittle/cabinetos",
           "CabinetOS"]
 # The save channels' names that are RomM's own and the console's, kept; any
 # other a person typed (collect_secrets).

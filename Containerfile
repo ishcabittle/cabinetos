@@ -51,13 +51,17 @@ COPY image_payload /payload
 # the digest is the actual pin. Moving this is a deliberate act: bump it in its
 # own commit and re-run the VM boot test.
 #
-# Resolved 2026-12-02:
-#   ghcr.io/ublue-os/bazzite:stable == 45.20261125
+# Resolved 2026-12-10 (this fork):
+#   ghcr.io/ublue-os/bazzite-nvidia:stable == 45.20261207
 #
-# Variant choice: plain `bazzite` (Fedora 45 / Kinoite base), not `bazzite-deck`.
-# See docs/PROJECT.md open question 3 — `bazzite-deck` carries session and
-# power-button infrastructure we may want in Phase 2.
-FROM ghcr.io/ublue-os/bazzite:45.20261125@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# Variant choice: `bazzite-nvidia` (Fedora 45 / Kinoite base, plus the NVIDIA
+# driver stack — kmod-nvidia from akmods, Mesa kept). THIS FORK EXISTS FOR
+# NVIDIA MACHINES (target: an Intel i7-8700 + RTX 3050 6GB); upstream
+# CabinetOS builds on plain `bazzite` for AMD. Two consequences to remember
+# on every base bump: the nvidia image rides the ogc-LTS kernel (6.18.x),
+# not the ogc kernel (7.x) plain bazzite uses, and the driver flavor is
+# nvidia-lts (580.x), not nvidia-open.
+FROM ghcr.io/ublue-os/bazzite-nvidia:45.20261207@sha256:079ecff1e3abac5002f87c092bba2f68350a9a11725fcaf92aa8a70a49357d38
 
 # ---------------------------------------------------------------------------
 # Build

@@ -9,7 +9,7 @@
 # so every way onto a drive shares one copy
 # (docs/decisions/2026-11-03-first-time-setup-in-the-os.md): the account and
 # its home come from system_files/usr/lib/sysusers.d/ and tmpfiles.d/, and the
-# update source, ghcr.io/mmagtech/cabinetos:latest and signed, is set at the
+# update source, ghcr.io/ishcabittle/cabinetos:latest and signed, is set at the
 # first start by cabinetos-update-source.service.
 #
 # Try a change in the VM before building an ISO for it: tools/installer-vm.sh.
@@ -20,7 +20,7 @@
 # (`ostreecontainer --url=/run/install/repo/container`) and, in a %post of its
 # own, switches it to the reference the ISO was built from, unsigned
 # (`bootc switch --mutate-in-place --transport registry
-# ghcr.io/mmagtech/cabinetos:<tag>`), which the first start then replaces. So
+# ghcr.io/ishcabittle/cabinetos:<tag>`), which the first start then replaces. So
 # the install needs no network at all, which is why the Network screen is
 # gone (#136).
 [customizations.installer.kickstart]

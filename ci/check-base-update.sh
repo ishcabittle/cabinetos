@@ -51,7 +51,7 @@ set -euo pipefail
 # Byte ordering, so `sort`, `comm` and `join` agree with each other.
 export LC_ALL=C
 
-BASE_REPO="${BASE_REPO:-ghcr.io/ublue-os/bazzite}"
+BASE_REPO="${BASE_REPO:-ghcr.io/ublue-os/bazzite-nvidia}"
 BASE_CHANNEL="${BASE_CHANNEL:-stable}"
 MANIFEST="base-manifest.txt"
 PR_BODY="/tmp/pr-body.md"
