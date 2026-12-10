@@ -409,21 +409,20 @@ jobs:
       - name: Prepare environment
         run: |
           set -euo pipefail
-          # THIS FORK, 2026-12-10: on the first build the GHCR package does
-          # not exist yet, and ghcr.io answers 403 to an anonymous tag
-          # listing, which next-version.sh --strict treats as fatal. Log
-          # skopeo (and every later step in this job) in with the job's own
-          # token — it has packages: write — so a fresh fork can number and
-          # publish its first image. The token never reaches the log.
-          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' \
-            "$(printf '%s:%s' "${{ github.actor }}" "${GITHUB_TOKEN}" | base64 -w0)" \
-            > "${RUNNER_TEMP}/ghcr-auth.json"
-          # Exported here AND for the steps after: GITHUB_ENV only reaches
-          # LATER steps, and next-version.sh runs in THIS one (the first
-          # attempt at this fix set only GITHUB_ENV and skopeo stayed
-          # anonymous, run 48603648470).
-          export REGISTRY_AUTH_FILE="${RUNNER_TEMP}/ghcr-auth.json"
-          echo "REGISTRY_AUTH_FILE=${RUNNER_TEMP}/ghcr-auth.json" >> "${GITHUB_ENV}"
+          # THIS FORK, 2026-12-10: an auth-file mechanism that lived here is
+          # REMOVED, and its removal is the point of this comment. It built
+          # ${RUNNER_TEMP}/ghcr-auth.json from a bare "${GITHUB_TOKEN}" —
+          # which is NOT an environment variable in run steps (the reference
+          # is ${{ secrets.GITHUB_TOKEN }}, as every other step in this file
+          # uses) — so under set -u the reference died inside a command
+          # substitution and the file held EMPTY credentials. REGISTRY_AUTH_
+          # FILE outranks docker/login-action's login, so every registry
+          # operation in this job — the push, the canary, all of it — ran on
+          # garbage credentials, while build-core.yml's builder job (no such
+          # file) pushed the same token fine, five times a day. Version
+          # numbering no longer needs --strict (see below), and "Login to
+          # GHCR" is this job's single auth source, as it always was in the
+          # jobs that worked.
           IMAGE_NAME=$(just image_name)
           DEFAULT_TAG=$(just generate-default-tag)
           # The testing branch publishes to its own tag. Everything else that
@@ -556,7 +555,7 @@ jobs:
           ghcr_probe() { # <repo> — token endpoint + upload POST, no image
             local code rt up
             code=$(curl -s -o /tmp/ghcr-tok.json -w '%{http_code}' \
-              -u "${{ github.actor }}:${GITHUB_TOKEN}" \
+              -u "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
               "https://ghcr.io/token?scope=repository:$1:pull,push&service=ghcr.io")
             echo "probe: token endpoint $1 pull,push -> HTTP ${code}"
             if [ "${code}" = 200 ]; then
