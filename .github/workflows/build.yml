@@ -541,22 +541,52 @@ jobs:
             exit 1
           fi
           rm -f /tmp/digestfile
-          # THIS FORK, 2026-12-10: two attempts (run 48646293367) mounted
-          # ~529 base layers and then died with a token 403 on the first
-          # real blob UPLOAD (sha256:b25916f5..., a CabinetOS layer that is
-          # not in the base repo). skopeo list-tags with this same
-          # GITHUB_TOKEN worked minutes earlier, so the token has access;
-          # this canary now proves the UPLOAD path in the same job before
-          # the big push, and the push itself retries — a 403 from the
-          # registry's token endpoint under a burst of mount requests is
-          # known to be transient (podman#19247 and friends).
-          if podman pull -q docker.io/library/alpine:3.21 >/dev/null 2>&1 &&
-             podman tag docker.io/library/alpine:3.21 "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" &&
-             podman push -q "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" >/dev/null 2>&1; then
-            echo "canary: the authenticated upload path works"
+          # THIS FORK, 2026-12-10, third attempt at the push 403 (runs
+          # 48646293367 → 48652648204 → 48656327895 → 48662996062): the
+          # image builds every time; the upload to ghcr.io/ishcabittle/
+          # cabinetos gets a token 403, while cabinetos-builder — same job
+          # type, same permissions block, same docker/login-action + podman
+          # push, same namespace — pushes fine, five times a day. The old
+          # canary pulled alpine from docker.io first, so it could not tell
+          # a ghcr refusal from a Docker Hub rate limit. This probe answers
+          # three things in order: does the token endpoint issue a
+          # pull,push token for each package; does a bare upload POST
+          # succeed; and does a FROM-scratch image (no docker.io at all)
+          # push to each. GITHUB_TOKEN is masked by GitHub in the log.
+          ghcr_probe() { # <repo> — token endpoint + upload POST, no image
+            local code rt up
+            code=$(curl -s -o /tmp/ghcr-tok.json -w '%{http_code}' \
+              -u "${{ github.actor }}:${GITHUB_TOKEN}" \
+              "https://ghcr.io/token?scope=repository:$1:pull,push&service=ghcr.io")
+            echo "probe: token endpoint $1 pull,push -> HTTP ${code}"
+            if [ "${code}" = 200 ]; then
+              rt=$(jq -r .token /tmp/ghcr-tok.json)
+              up=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer ${rt}" \
+                "https://ghcr.io/v2/$1/blobs/uploads/")
+              echo "probe: upload POST $1 -> HTTP ${up}"
+            fi
+            rm -f /tmp/ghcr-tok.json
+          }
+          ghcr_probe "${IMAGE_REGISTRY}/${IMAGE_NAME}"
+          ghcr_probe "${IMAGE_REGISTRY}/cabinetos-builder"
+          d=$(mktemp -d)
+          echo canary >"${d}/file"
+          printf 'FROM scratch\nCOPY file /file\n' >"${d}/Containerfile"
+          podman build -q -t "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" "${d}" >/dev/null 2>&1
+          if podman push -q "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" >/dev/null 2>&1; then
+            echo "canary: scratch push to ${IMAGE_NAME} works"
           else
-            echo "::warning::canary push failed — GITHUB_TOKEN cannot upload to this package; check the package's Actions access / repo link"
+            echo "::warning::canary: scratch push to ${IMAGE_NAME} FAILED"
           fi
+          podman tag "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" \
+                    "${IMAGE_REGISTRY}/cabinetos-builder:push-canary" >/dev/null 2>&1
+          if podman push -q "${IMAGE_REGISTRY}/cabinetos-builder:push-canary" >/dev/null 2>&1; then
+            echo "canary: scratch push to cabinetos-builder works"
+          else
+            echo "::warning::canary: scratch push to cabinetos-builder FAILED"
+          fi
+          rm -rf "${d}"
           # THIS FORK, 2026-12-10, second bug: the loop below must track
           # failures explicitly. Run 48652648204 showed why: the last tag is
           # `latest`, which the loop skips with `continue` — and that
