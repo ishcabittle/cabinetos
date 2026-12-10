@@ -73,15 +73,18 @@ if ! grep -qx 'wifi.powersave=2' <<<"${config}"; then
 fi
 
 wpa=$(rpm -q --qf '%{VERSION}' wpa_supplicant)
-# Moved 2.11 -> 2.12 on 2026-12-10 for this fork's bazzite-nvidia base, by
-# the runbook above: bgscan_simple.c's only change is OWE transition SSIDs
-# joining the scan parameters (module "simple", its ops and its parameter
-# parsing untouched), and the bgscan branch of set_network_properties() in
-# dbus_new_handlers.c is byte-identical between the two (the file's other
-# changes are NAN includes, a delete_iface use-after-free fix and SAE/OWE
-# capability handling). Both tarballs diffed at w1.fi/releases.
-if [[ ${wpa} != 2.12 ]]; then
-    log "  ERROR: wpa_supplicant is ${wpa}; the rule was read against 2.12"
+# Moved 2.11 -> 2.12.1 on 2026-12-10 for this fork's bazzite-nvidia base, by
+# the runbook above: bgscan_simple.c's only change across 2.11 -> 2.12 is
+# OWE transition SSIDs joining the scan parameters (module "simple", its ops
+# and its parameter parsing untouched), 2.12.1's copies of both files are
+# byte-identical to 2.12's, and the bgscan branch of
+# set_network_properties() in dbus_new_handlers.c never moved (the file's
+# 2.11 -> 2.12 changes are NAN includes, a delete_iface use-after-free fix
+# and SAE/OWE capability handling). Fedora's package VERSION is 2.12.1, not
+# 2.12 — the first attempt at this fix compared against "2.12" and failed on
+# the string. Tarballs from w1.fi/releases diffed locally.
+if [[ ${wpa} != 2.12.1 ]]; then
+    log "  ERROR: wpa_supplicant is ${wpa}; the rule was read against 2.12.1"
     exit 1
 fi
 
