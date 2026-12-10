@@ -55,8 +55,8 @@ readonly LINUXLOADER_SHA256=0234e1fa830a0dec9dfb3b758247ecc28b14d56a0a7c772e81a0
 # pinned here and checked against the image's 32-bit PipeWire libraries; a base
 # update that moves PipeWire stops the build here, and the pin moves with it
 # (Fedora's build of the new version, kojipkgs.fedoraproject.org).
-readonly PIPEWIRE_ALSA_URL=https://kojipkgs.fedoraproject.org/packages/pipewire/1.6.11/1.fc45/i686/pipewire-alsa-1.6.11-1.fc45.i686.rpm
-readonly PIPEWIRE_ALSA_SHA256=275ebe035c35bc7b6ea720ea7bcbf26315e772270335882307cad82124904f3a
+readonly PIPEWIRE_ALSA_URL=https://kojipkgs.fedoraproject.org/packages/pipewire/1.6.12/1.fc45/i686/pipewire-alsa-1.6.12-1.fc45.i686.rpm
+readonly PIPEWIRE_ALSA_SHA256=4b0e4f360a97e40ec5bf0fc4cdce72fcc10cd395b6748c6703a7bc6d8f52cd38
 readonly DEST=/usr/lib/cabinetos/linuxloader
 readonly CORES=/usr/lib/cabinetos/cores
 readonly CATALOGUE=/ctx/payload/linuxloader/linuxloader.catalogue
