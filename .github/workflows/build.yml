@@ -535,12 +535,39 @@ jobs:
             exit 1
           fi
           rm -f /tmp/digestfile
-          for tag in ${ALIAS_TAGS}; do
-            # The channel's tag moves in the last step, once this is signed.
-            if [[ "${tag}" == "${DEFAULT_TAG}" ]]; then continue; fi
-            podman push --digestfile=/tmp/digestfile \
-              "${IMAGE_NAME}:${tag}" \
-              "${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}"
+          # THIS FORK, 2026-12-10: two attempts (run 48646293367) mounted
+          # ~529 base layers and then died with a token 403 on the first
+          # real blob UPLOAD (sha256:b25916f5..., a CabinetOS layer that is
+          # not in the base repo). skopeo list-tags with this same
+          # GITHUB_TOKEN worked minutes earlier, so the token has access;
+          # this canary now proves the UPLOAD path in the same job before
+          # the big push, and the push itself retries — a 403 from the
+          # registry's token endpoint under a burst of mount requests is
+          # known to be transient (podman#19247 and friends).
+          if podman pull -q docker.io/library/alpine:3.21 >/dev/null 2>&1 &&
+             podman tag docker.io/library/alpine:3.21 "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" &&
+             podman push -q "${IMAGE_REGISTRY}/${IMAGE_NAME}:push-canary" >/dev/null 2>&1; then
+            echo "canary: the authenticated upload path works"
+          else
+            echo "::warning::canary push failed — GITHUB_TOKEN cannot upload to this package; check the package's Actions access / repo link"
+          fi
+          attempt=1
+          until (
+            for tag in ${ALIAS_TAGS}; do
+              # The channel's tag moves in the last step, once this is signed.
+              if [[ "${tag}" == "${DEFAULT_TAG}" ]]; then continue; fi
+              podman push --digestfile=/tmp/digestfile \
+                "${IMAGE_NAME}:${tag}" \
+                "${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}"
+            done
+          ); do
+            if (( attempt >= 3 )); then
+              echo "::error::push failed three times; last error above"
+              exit 1
+            fi
+            echo "push attempt ${attempt} failed; waiting 45s for the registry, then retrying"
+            sleep 45
+            attempt=$((attempt + 1))
           done
           digest=$(< /tmp/digestfile)
           if [[ "${digest}" != sha256:* ]]; then
