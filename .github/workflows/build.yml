@@ -433,7 +433,13 @@ jobs:
           fi
           # The version, 2026.09.28, numbered by the tags already published.
           # A build that publishes must be able to read them.
-          CABINETOS_VERSION=$(ci/next-version.sh --strict "${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}")
+          # THIS FORK, 2026-12-10: NOT --strict. On the very first build the
+          # package does not exist yet and ghcr.io answers 403 to the tag
+          # listing even authenticated (run 48595683065 died there); the
+          # non-strict mode answers with today's date, which is exactly the
+          # first number. The real collision guard is in "Push to GHCR",
+          # which refuses to publish a version tag that already exists.
+          CABINETOS_VERSION=$(ci/next-version.sh "${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}")
           echo "Version: ${CABINETOS_VERSION}, tag: ${DEFAULT_TAG}"
           echo "IMAGE_NAME=${IMAGE_NAME,,}" >> "${GITHUB_ENV}"
           echo "DEFAULT_TAG=${DEFAULT_TAG}" >> "${GITHUB_ENV}"
