@@ -409,6 +409,16 @@ jobs:
       - name: Prepare environment
         run: |
           set -euo pipefail
+          # THIS FORK, 2026-12-10: on the first build the GHCR package does
+          # not exist yet, and ghcr.io answers 403 to an anonymous tag
+          # listing, which next-version.sh --strict treats as fatal. Log
+          # skopeo (and every later step in this job) in with the job's own
+          # token — it has packages: write — so a fresh fork can number and
+          # publish its first image. The token never reaches the log.
+          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' \
+            "$(printf '%s:%s' "${{ github.actor }}" "${GITHUB_TOKEN}" | base64 -w0)" \
+            > "${RUNNER_TEMP}/ghcr-auth.json"
+          echo "REGISTRY_AUTH_FILE=${RUNNER_TEMP}/ghcr-auth.json" >> "${GITHUB_ENV}"
           IMAGE_NAME=$(just image_name)
           DEFAULT_TAG=$(just generate-default-tag)
           # The testing branch publishes to its own tag. Everything else that
