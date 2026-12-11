@@ -627,6 +627,14 @@ jobs:
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/testing')
         env:
           COSIGN_EXPERIMENTAL: false
+          # THIS FORK, 2026-12-11: cosign 3.x reads --key only in its
+          # ENCRYPTED SIGSTORE/COSIGN PEM format and then always wants a
+          # password (COSIGN_PASSWORD or a TTY prompt; CI has no TTY).
+          # SIGNING_SECRET now holds the encrypted half from
+          # `cosign generate-key-pair` (v3.1.2, the pinned version) and the
+          # password rides beside it. Verified end to end locally with the
+          # same binary: sign-blob exit 0, verify-blob Verified OK.
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           DIGEST: ${{ steps.push-image.outputs.digest }}
         run: |

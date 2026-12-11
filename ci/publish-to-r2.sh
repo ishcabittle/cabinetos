@@ -18,7 +18,15 @@ set -euo pipefail
 file=${1:?usage: ci/publish-to-r2.sh <file> <name on R2> <content type>}
 name=${2:?usage: ci/publish-to-r2.sh <file> <name on R2> <content type>}
 type=${3:?usage: ci/publish-to-r2.sh <file> <name on R2> <content type>}
-: "${R2_ACCOUNT_ID:?R2_ACCOUNT_ID is not set}"
+# THIS FORK, 2026-12-11: no R2 bucket here, and GitHub will not let a step
+# `if:` test the secrets context, so the skip lives in the script. Empty
+# credentials mean "this fork does not publish downloads" — say so and
+# succeed; the workflow artifact is the download. A real run (MMagTech's,
+# or one that sets the secrets) still publishes exactly as before.
+if [[ -z "${R2_ACCOUNT_ID:-}" ]] || [[ -z "${AWS_ACCESS_KEY_ID:-}" ]]; then
+    echo "ci/publish-to-r2: no R2 credentials in this repository; skipping publish (${name} stays a workflow artifact)."
+    exit 0
+fi
 
 readonly TRIES=3
 

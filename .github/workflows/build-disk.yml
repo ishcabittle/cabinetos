@@ -252,9 +252,11 @@ jobs:
           echo "ISO=${iso}" >>"${GITHUB_ENV}"
 
       - name: Publish it
-        # This fork has no R2 bucket; publishing is MMagTech's step. The
-        # artifact above is the download here.
-        if: ${{ secrets.R2_ACCESS_KEY_ID != '' }}
+        # No `if:` here: GitHub does not make the secrets context available
+        # to step-level if expressions ("Unrecognized named-value:
+        # 'secrets'"). The script itself no-ops when the credentials are
+        # absent — this fork has no R2 bucket; the artifact above is the
+        # download here.
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -288,9 +290,11 @@ jobs:
           (cd "${RUNNER_TEMP}/portable" && sha256sum --check cabinetos-portable.img.xz.sha256)
 
       - name: Publish it
-        # This fork has no R2 bucket; publishing is MMagTech's step. The
-        # artifact above is the download here.
-        if: ${{ secrets.R2_ACCESS_KEY_ID != '' }}
+        # No `if:` here: GitHub does not make the secrets context available
+        # to step-level if expressions ("Unrecognized named-value:
+        # 'secrets'"). The script itself no-ops when the credentials are
+        # absent — this fork has no R2 bucket; the artifact above is the
+        # download here.
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
